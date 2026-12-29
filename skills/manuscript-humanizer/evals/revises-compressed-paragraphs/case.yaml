@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: revises-compressed-paragraphs
+expected_outcome: |
+  revised.md holds two English paragraphs with the same facts as the source. The compressed constructions are written out in full: no fronted bare participle, no bare 'subject', no noun 'raise', no sentence-initial conjunction, serial commas, and the sentence about exempting objects still says that exempting them ends the improvement in packing. The study and the citation in the source are invented.

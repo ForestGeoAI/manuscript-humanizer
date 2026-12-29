@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: humanizes-staged-paragraph
+expected_outcome: |
+  humanized.md holds one natural discussion paragraph with the same facts as the source. Stock phrases, staged contrasts, trailing -ing comments, the forced triads and the dash are gone, the hedge about winter and the note that the percentages refer to cases are kept, and no fact, cause or recommendation has been added. The study and the citation in the source are invented.

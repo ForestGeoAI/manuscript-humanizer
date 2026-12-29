@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: translates-korean-paragraph
+expected_outcome: |
+  translation.md holds an English methods-and-results paragraph with every quantity of the Korean source and nothing added, written in the past tense with full articles, serial commas, commas after introductory phrases, formal connectors and plain formal wording. The study in the source is invented.
