@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Compare the numbers, units, and citations of a source text with those of its revision or translation.
+"""Compare the numbers, units, citations, and figure and table callouts of a source text with those of its revision
+or translation. For two English texts, also compare how often hedges, negations, and strong claim words occur.
 
 It never edits a file. It lists differences for a person to check, and a listed difference is not always an error:
 an edit may repeat a value, write "3" as "three", or move a clause on purpose.
@@ -69,6 +70,24 @@ NUMBER = re.compile(
 WORD_NUMBER = re.compile(r"\b(?:(?P<tens>twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-)?(?P<word>"
                          + "|".join(sorted(WORDS, key=len, reverse=True))
                          + rf")\b(?:[\s-](?P<unit>{UNIT_RE})(?![A-Za-z\d²³]))?", re.I)
+# superscripts and subscripts: 10⁻³ or 10^-3 is a power; ha⁻¹, SO₄²⁻, and δ¹⁵N are read as ha-1, SO42-, and δ15N
+SCRIPT = "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻₀₁₂₃₄₅₆₇₈₉₊₋"
+PLAIN = str.maketrans(SCRIPT + "\u2212\u2013", "0123456789+-0123456789+-" + "--")
+POWER = re.compile(rf"(?<![\w.,])10(?:\^\{{?(?P<caret>[-+\u2212\u2013]?\d+)\}}?|(?P<script>[⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))"
+                   rf"(?:\s?(?P<unit>{UNIT_RE})(?![A-Za-z\d²³]))?")
+SCRIPTED = re.compile(rf"([A-Za-zµμ]+)([{SCRIPT}]+)")
+ISOTOPE = re.compile(r"(?<![A-Za-z\d])(?:[δΔ∆]\s?[\d⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3}|[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3})[A-Z][a-z]?(?![a-z])")
+
+# callouts: "Fig. 2a", "Figs. 2–4", "Table S1", "Eq. (3)", "그림 2a", "표 1"
+ITEM = r"\(?[A-Z]?\d+(?:\.\d+)?(?:\([a-h]\)|[a-hA-H](?![A-Za-z\d]))?\)?"
+LIST_END = r"(?=\s?(?:[,;)\]&\u2013-]|and\b|\.(?:\s|$)|$))"
+CALLOUT = re.compile(
+    rf"(?:\b(?P<plural>Figures|Figs\.?|figs\.|Tables|Equations|Eqs\.?|eqs\.)|\b(?P<single>Figure|Fig\.?|fig\.|Table|Equation|Eq\.?|eq\.)"
+    rf"|(?<![가-힣])(?P<korean>그림|표|식))\s?(?P<items>{ITEM}(?!\d|\s?개)"
+    rf"(?:\s?[\u2013-]\s?(?:{ITEM}|[b-hB-H]\b)|(?:,\s?(?:and\s|&\s)?|\s(?:and|&)\s)[b-h]\b"
+    rf"|(?(plural)(?:,?\s(?:and|&)\s{ITEM}|,\s?{ITEM}{LIST_END})|(?!)))*)")
+CALLOUT_KIND = {"f": "Figure", "t": "Table", "e": "Equation", "그": "Figure", "표": "Table", "식": "Equation"}
+
 IDENTIFIER = re.compile(r"(?<![A-Za-z\d])[A-Za-z]{1,6}-?\d+(?:\.\d+)?[A-Za-z]?(?![A-Za-z\d])")
 KOREAN_MONTH = re.compile(r"(?<!\d)(1[0-2]|[1-9])월")
 ENGLISH_MONTH = re.compile(r"\b(?:" + "|".join(m for m in MONTHS if m != "May")
@@ -84,6 +103,15 @@ BRACKETS = re.compile(r"\[(\d{1,3}(?:\s?[,\u2013-]\s?\d{1,3})*)\]")
 
 SHARED_UNIT = re.compile(r"\s?(?:,|,? ?(?:and|or|to)|[-\u2013~]|[와과,])\s?")
 
+# words that set how sure a statement is, and whether it is denied
+CLAIM_WORDS = collections.OrderedDict([
+    ("Hedges", re.compile(r"\b(?:may|might|could|possibl[ey]|probabl[ey]|perhaps|likely|suggest(?:s|ed|ing)?|appear(?:s|ed)?|"
+                          r"seem(?:s|ed)?|tend(?:s|ed)? to)\b")),
+    ("Negations", re.compile(r"\b(?:not|no(?!\.\s?\d)|none|never|neither|nor|cannot|without)\b|n['’]t\b", re.I)),
+    ("Strong claim words", re.compile(r"\b(?:demonstrat(?:e|es|ed|ing)|prov(?:e|es|ed|en|ing)|confirm(?:s|ed|ing)?|"
+                                      r"establish(?:es|ed)?|clearly|undoubtedly|certainly|always|causes?|caused)\b", re.I)),
+])
+
 Fact = collections.namedtuple("Fact", "value unit comp context pos")
 
 
@@ -96,9 +124,31 @@ def first_author(name):
     return re.split(r" et al|\s?등$|,| and | & |·", name.strip())[0].strip().lower()
 
 
+def callout_items(items):
+    """Split the items of a callout and expand ranges: "2a–c" -> 2a, 2b, 2c; "2–4" -> 2, 3, 4."""
+    out = []
+    for dash, item in re.findall(r"([\u2013-]?)\s?(?<![A-Za-z])((?:[A-Z]?\d+(?:\.\d+)?)?[a-hA-H]?)(?![a-zA-Z\d])", re.sub(r"[()]", "", items)):
+        if not item:
+            continue
+        number, letter = re.fullmatch(r"([A-Z]?\d+(?:\.\d+)?)?([a-hA-H]?)", item).groups()
+        letter = letter.lower()
+        if not number:                  # "2a–c", "2a, b": the letter belongs to the number before it
+            number = out[-1][0]
+        if dash:
+            first, start = out[-1]
+            if number == first and start and letter:
+                out += [(number, chr(c)) for c in range(ord(start) + 1, ord(letter))]
+            elif not start and not letter:
+                a, b = (re.fullmatch(r"([A-Z]?)(\d+)", n) for n in (first, number))
+                if a and b and a.group(1) == b.group(1):
+                    out += [(a.group(1) + str(n), "") for n in range(int(a.group(2)) + 1, min(int(b.group(2)), int(a.group(2)) + 50))]
+        out.append((number, letter))
+    return [n + c for n, c in out]
+
+
 def extract(paras):
-    """Return the numbers, spelled-out numbers, labels, months, and citations of a list of paragraphs."""
-    out = {k: [] for k in ("numbers", "words", "labels", "months", "citations")}
+    """Return the numbers, spelled-out numbers, labels, months, citations, and callouts of a list of paragraphs."""
+    out = {k: [] for k in ("numbers", "words", "labels", "months", "citations", "callouts")}
     offset = 0
     for par in paras:
         par = re.sub(r"https?://\S+|\bdoi:\s?\S+|\b10\.\d{4,}/\S+", " ", par)
@@ -137,6 +187,28 @@ def extract(paras):
                     add("citations", m, (f"[{n}]", ""))
             return blank(m)
 
+        def callout(m):
+            word = m.group("plural") or m.group("single") or m.group("korean")
+            for item in callout_items(m.group("items")):
+                add("callouts", m, f"{CALLOUT_KIND[word[0].lower()]} {item}")
+            return blank(m)
+
+        def power(m):
+            exponent = (m.group("caret") or m.group("script")).translate(PLAIN).lstrip("+")
+            add("numbers", m, f"10^{exponent}", UNIT_OF.get(m.group("unit")))
+            return blank(m)
+
+        def isotope(m):
+            add("labels", m, re.sub(r"^[Δ∆]", "Δ", m.group(0).replace(" ", "").translate(PLAIN)))
+            return blank(m)
+
+        def scripted(m):                # one character for one, so that positions stay the same
+            plain = m.group(1) + m.group(2).translate(PLAIN)
+            return m.group(0) if plain in UNIT_OF else plain
+
+        text = CALLOUT.sub(callout, text)
+        text = ISOTOPE.sub(isotope, POWER.sub(power, text))
+        text = SCRIPTED.sub(scripted, text)
         text = NARRATIVE.sub(narrative, text)
         text = PARENS.sub(parenthetical, text)
         text = BRACKETS.sub(bracket, text)
@@ -146,8 +218,8 @@ def extract(paras):
             return blank(m)
 
         def label(m):
-            if m.group(0) in UNIT_OF and re.search(r"\d\s?$", text[:m.start()]):
-                return m.group(0)       # "10 m2" is a number with a unit
+            if m.group(0) in UNIT_OF:
+                return m.group(0)       # "10 m2" is a number with a unit, and "per m2" names a unit
             add("labels", m, m.group(0))
             return blank(m)
 
@@ -207,6 +279,8 @@ def compare(source, revised):
         one_way("numbers in words", [f for f in b["words"] if f.value != "1"], all_a, "Not in the source")
     one_way("labels", a["labels"], b["labels"], "Missing from the revision")
     one_way("labels", b["labels"], a["labels"], "Not in the source")
+    one_way("figures, tables, and equations", a["callouts"], b["callouts"], "Missing from the revision")
+    one_way("figures, tables, and equations", b["callouts"], a["callouts"], "Not in the source")
     one_way("months", a["months"], b["months"], "Missing from the revision", lambda n: MONTHS[n - 1])
     one_way("months", b["months"], a["months"], "Not in the source", lambda n: MONTHS[n - 1])
 
@@ -225,6 +299,26 @@ def compare(source, revised):
 
     one_way("citations", cites_a, b["citations"], "Missing from the revision", cite)
     one_way("citations", cites_b, a["citations"], "Not in the source", cite)
+
+    # citations and callouts: how often each occurs, and in which order
+    korean_years = {f.value[1] for f in a["citations"] if korean(f)}
+
+    def cite_key(f):
+        return f"({f.value[1]})" if f.value[1] in korean_years else cite(f.value)
+
+    for kind, key in (("citations", cite_key), ("callouts", lambda f: f.value)):
+        in_a, in_b = ([(key(f), f.pos) for f in facts[kind]] for facts in (a, b))
+        n_a, n_b = (collections.Counter(k for k, _ in x) for x in (in_a, in_b))
+        for k in n_a:
+            if n_b[k] and n_a[k] != n_b[k]:
+                note(f"Used a different number of times ({kind})", f"{k}: {n_a[k]} -> {n_b[k]}")
+        pos_a, pos_b = ({k: p for k, p in x if n_a[k] == n_b[k] == 1} for x in (in_a, in_b))
+        # items inside one pair of parentheses share a position, so sorting them differently is not reported
+        moved = {k for k in pos_a for other in pos_a
+                 if (pos_a[k] - pos_a[other]) * (pos_b[k] - pos_b[other]) < 0}
+        if moved:
+            note(f"Order differs ({kind}; check that each still supports the same statement)",
+                 " -> ".join("; ".join(sorted(moved, key=p.get)) for p in (pos_a, pos_b)))
 
     # the same value with another unit or comparison sign
     def by_value(facts, field):
@@ -258,6 +352,16 @@ def compare(source, revised):
     for value in count_a:
         if count_b[value] and count_a[value] > count_b[value]:
             note("Value used fewer times than in the source", f"{value}: {count_a[value]} -> {count_b[value]}")
+
+    # hedges, negations, and strong claim words: a different count is a reason to reread, not an error
+    if not any(re.search(r"[가-힣]", p) for p in source + revised):
+        for name, pattern in CLAIM_WORDS.items():
+            n_a, n_b = (collections.Counter(m.group(0).lower() for p in paras for m in pattern.finditer(p))
+                        for paras in (source, revised))
+            if sum(n_a.values()) != sum(n_b.values()):
+                detail = ", ".join(f"{w} {n_a[w]} -> {n_b[w]}" for w in sorted(set(n_a) | set(n_b)) if n_a[w] != n_b[w])
+                note("Claim strength may differ (reread these statements)",
+                     f"{name}: {sum(n_a.values())} -> {sum(n_b.values())} ({detail})")
     return a, b, report
 
 
@@ -278,7 +382,7 @@ def main():
     a, b, report = compare(source, revised)
     for name, facts, paras in (("Source", a, source), ("Revised", b, revised)):
         print(f"{name}: {sum(len(p.split()) for p in paras)} words, {len(facts['numbers'])} numbers, "
-              f"{len(facts['labels'])} labels, {len(facts['citations'])} citations")
+              f"{len(facts['labels'])} labels, {len(facts['citations'])} citations, {len(facts['callouts'])} callouts")
     print()
     for heading, lines in report.items():
         print(f"== {heading}: {len(lines)}")
@@ -286,8 +390,9 @@ def main():
             print("   " + line)
         print()
     if not report:
-        print("No difference found in numbers, units, or citations.")
-    print("Not checked: what each value refers to, Korean number words, hedges, negation, and meaning. Read both texts.")
+        print("No difference found in the items that this script compares.")
+    print("Not checked: what each value or citation refers to, Korean number words, conditions, scope, and meaning. "
+          "Read both texts.")
     return 1 if report else 0
 
 

@@ -44,16 +44,29 @@ INFORMAL = [
 ]
 STOCK = [
     (r"\bplay(?:s|ed|ing)? an? (?:\w+ ){1,2}role\b", "say what it does"),
-    (r"\b(?:crucial|pivotal|vital|paramount|multifaceted|seamless(?:ly)?|holistic(?:ally)?|intricate|nuanced)\b(?! role\b)", "name the fact that makes it so"),
+    (r"\b(?:crucial|pivotal|vital|paramount|multifaceted|seamless(?:ly)?|holistic(?:ally)?|intricate|nuanced|meticulous(?:ly)?)\b(?! role\b)", "name the fact that makes it so"),
     (r"\bunderscor(?:e|es|ed|ing)\b|\bhighlight(?:s|ed|ing)? the (?:importance|need|value|potential|significance|role)\b", "state the point directly"),
     (r"\bshed(?:s|ding)? (?:\w+ )?light on\b|\bpav(?:e|es|ed|ing) the way\b|\btestament to\b", "state the finding"),
     (r"\b(?:delv(?:e|es|ed|ing)|leverag(?:es|ed|ing)|showcas(?:e|es|ed|ing)|bolster(?:s|ed|ing)?)\b", "use a plain verb"),
     (r"\b(?:evolving|policy|regulatory|research) landscape\b", "name the field or the change"),
+    (r"\b(?:serv(?:es|ed)|st(?:ands|ood)) as an?\b|\bboast(?:s|ed)\b", "use 'is' or 'has' if nothing is lost"),
     (r"\bgrowing body of\b|\b(?:studies|research) (?:has|have) shown\b(?![^.]*\(\w[^)]*\d{4})", "cite the studies"),
     (r"\bit is (?:important|worth|crucial|essential|interesting) (?:to note|noting|to emphasi[sz]e|to mention)\b|\bin today's\b", "delete the framing"),
     (r"\b(?:further|more|future) (?:research|studies|work) (?:is|are) (?:needed|required|warranted)\.", "name the study that is needed"),
     (r"\b(?:has|have) (?:important|significant|profound|far-reaching) implications\b", "name the implication"),
 ]
+OPENERS = "Notably|Importantly|Interestingly|Remarkably|Strikingly|Surprisingly|Crucially|Significantly|Overall|Ultimately"
+WORDY = [
+    (r"\b(?:due to|owing to|because of) the fact that\b", "because"),
+    (r"\b(?:despite|in spite of) the fact that\b", "although"),
+    (r"\b(?:is|are|was|were) able to\b", "can / could"),
+    (r"\b(?:has|have|had) an? (?:effect|impact|influence) on\b", "affect(s) / affected"),
+]
+ACTIONS = ("analysis|assessment|calculation|classification|comparison|estimation|evaluation|examination|inspection|"
+           "investigation|measurement|observation|review")
+BURIED = (rf"\b(?:{ACTIONS}|analyses|(?:{ACTIONS})s)\b(?: (?!(?:and|but|that|which|was|were|is|are)\b)[\w-]+){{0,6}} (?:was|were) "
+          r"(?:conducted|performed|carried out|undertaken|made)\b"
+          rf"|\b(?:conducted|performed|carried out|undertook|made) (?:an?|the) (?:\w+ )?(?:{ACTIONS}) of\b")
 STUDY_VERBS = ("use|define|combine|ask|design|compare|test|apply|estimate|reconstruct|check|draw|compute|"
                "calculate|collect|select|examine|analyze|analyse|measure|classify|record|exclude")
 SPELLED_10_PLUS = ("ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|"
@@ -234,6 +247,15 @@ def main():
                 if additive == i:
                     flag("R18 second additive opener in the same paragraph (reorder or merge the sentences)", i, s)
                 additive = i
+            m = re.match(rf"^(?:{OPENERS}),", s)
+            if m:
+                flag("R19 evaluative opener (delete it, or give the reason; keep 'Overall' before a total)", i, s, m.group(0))
+            for pat, better in WORDY:
+                for m in re.finditer(pat, s, flags=re.I):
+                    flag("R20 wordy phrase", i, s, f"'{m.group(0)}' -> {better}")
+            m = re.search(BURIED, bare, flags=re.I)
+            if m:
+                flag("R21 action hidden in a noun (use the verb: 'we compared', 'were inspected')", i, s, m.group(0)[:60])
             if re.search(r"\bArts?\.\s*\d", bare):
                 flag("R9 abbreviation in running text (write 'Article')", i, s)
             if re.match(r"^\d", s):
@@ -289,7 +311,7 @@ def main():
         print("   " + ", ".join(pref))
     print(f"\nTotal flags: {total} in {n_sent} sentences ({(total / n_sent if n_sent else 0):.2f} per sentence)")
     print("Not checked by this script: missing articles, ambiguous terms, forced triads, tense by section, meaning. See SKILL.md.")
-    print("To check that no number or citation moved, run compare_facts.py <source> <revised>.")
+    print("To check that no number, citation, or callout moved, run compare_facts.py <source> <revised>.")
 
 
 if __name__ == "__main__":

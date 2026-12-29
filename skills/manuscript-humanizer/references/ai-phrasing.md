@@ -2,7 +2,7 @@
 
 Paired examples for rule 6. All sentences are invented and describe a fictitious study of display cases in a museum; the numbers and citations are not real.
 
-Section 1 comes from the edited manuscript behind this skill. Sections 2 to 9 come from general knowledge of AI-written text. A single instance proves nothing about who wrote a sentence, because people use all of these phrases too. The reason to change them is that they take space and tell the reader nothing.
+Section 1 comes from the edited manuscript behind this skill. Sections 2 to 11 come from general knowledge of AI-written text. A single instance proves nothing about who wrote a sentence, because people use all of these phrases too. The reason to change them is that they take space and tell the reader nothing.
 
 ## Contents
 
@@ -15,7 +15,9 @@ Section 1 comes from the edited manuscript behind this skill. Sections 2 to 9 co
 7. Vague authority
 8. Generic closers
 9. Dashes
-10. What to leave alone
+10. Evaluative openers
+11. Padding and dressed-up verbs
+12. What to leave alone
 
 ## 1. Contrast endings
 
@@ -101,7 +103,31 @@ The revised versions are possible only when the source says what the research or
 
 **Keep** en dashes in ranges and pairs ("2015–2018", "oak–glass joints") when the journal uses them.
 
-## 10. What to leave alone
+## 10. Evaluative openers
+
+| Draft | Revised |
+|---|---|
+| Notably, the oldest gaskets failed first. | The oldest gaskets failed first. |
+| Importantly, the loggers were not calibrated in June. | The loggers were not calibrated in June. |
+| Ultimately, museums must choose which cases to replace. | Museums must choose which cases to replace. |
+
+If the source explains why the point matters, put that explanation in the sentence. Do not supply a reason of your own.
+
+**Keep it when** the word carries content: "Overall, 32 of the 186 cases exceeded the limit" introduces a total, and "Surprisingly" is an honest report if the source states what was expected.
+
+## 11. Padding and dressed-up verbs
+
+| Draft | Revised |
+|---|---|
+| The gasket serves as a barrier to dust. | The gasket is a barrier to dust. |
+| The new wing boasts 40 sealed cases. | The new wing has 40 sealed cases. |
+| Two rooms were closed due to the fact that the heating failed. | Two rooms were closed because the heating failed. |
+| Lid type had an effect on the readings. | The lid type affected the readings. |
+| A comparison of the two wings was conducted. | We compared the two wings. |
+
+**Keep it when** the verb is literal or the noun names an established procedure: "One empty case served as a control", "A regression analysis was performed".
+
+## 12. What to leave alone
 
 - Hedges that match the evidence: "may", "suggests", "is likely to".
 - The passive voice in methods: "The cases were opened at 9 a.m."

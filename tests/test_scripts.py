@@ -85,6 +85,19 @@ class CheckStyle(Files):
         self.assertNotIn("R14", self.flags("The current landscape around the museum is dominated by pine."))
         self.assertIn("R14", self.flags("The survey describes the evolving landscape of museum storage."))
 
+    def test_openers_padding_and_hidden_actions(self):
+        for rule, s in (("R19", "Notably, the oldest gaskets failed first."),
+                        ("R20", "The room was closed due to the fact that the heating failed."),
+                        ("R20", "The lid type had an effect on the readings."),
+                        ("R21", "An analysis of the hourly readings was conducted in June."),
+                        ("R21", "We performed a comparison of the two wings."),
+                        ("R14", "The gasket serves as a barrier to dust.")):
+            self.assertIn(rule + " ", self.flags(s), s)
+        for s in ("The oldest gaskets notably failed first.", "The analysis shows that the visits were made in June.",
+                  "The staff conducted the visits in June."):
+            for rule in ("R19", "R20", "R21"):
+                self.assertNotIn(rule, self.flags(s), s)
+
 
 class CompareFacts(Files):
     def report(self, source, revised):
@@ -138,6 +151,47 @@ class CompareFacts(Files):
 
     def test_labels(self):
         self.differs("Two cases failed (C04, C17).", "Two cases failed (C04, C71).", "C17", "C71")
+
+    def test_callouts(self):
+        self.same("Drift fell (Fig. 2a–c; Table 1).", "Drift fell (Figure 2a, b, and c; Table 1).")
+        self.same("Drift fell (Figs. 2–4).", "Drift fell (Figures 2, 3, and 4).")
+        self.same("Drift fell (Fig. S2) as in Eq. (3).", "Drift fell (Figure S2) as in Equation 3.")
+        self.same("그림 2a와 표 1에 정리하였다.", "Fig. 2a and Table 1 list the results.")
+        self.differs("Drift fell (Fig. 2a).", "Drift fell (Fig. 2b).", "Figure 2a", "Figure 2b")
+        self.differs("Drift fell (Fig. 2) and rose (Fig. 5).", "Drift fell (Fig. 5) and rose (Fig. 2).",
+                     "Order differs (callouts", "Figure 2; Figure 5 -> Figure 5; Figure 2")
+        self.differs("Drift fell (Fig. 2). It rose later (Fig. 2).", "Drift fell. It rose later (Fig. 2).", "Figure 2: 2 -> 1")
+
+    def test_callout_does_not_swallow_a_number(self):
+        for source in ("As shown in Fig. 2, 14 cases failed.", "As shown in Fig. 2 and 14 other records, the seals failed.",
+                       "In Figs. 2 and 3, 14 cases failed."):
+            numbers = [f.value for f in compare_facts.extract([source])["numbers"]]
+            self.assertEqual(numbers, ["14"], source)
+        self.assertEqual(compare_facts.extract(["두 방식 3개와 대표 5명"])["callouts"], [])
+
+    def test_repeated_and_swapped_citations(self):
+        self.differs("A fell (Hart et al., 2021). B rose (Hart et al., 2021).", "A fell. B rose (Hart et al., 2021).",
+                     "hart 2021: 2 -> 1")
+        self.differs("A fell (Hart, 2021). B rose (Moss, 2019).", "A fell (Moss, 2019). B rose (Hart, 2021).",
+                     "Order differs (citations", "hart 2021; moss 2019 -> moss 2019; hart 2021")
+        self.same("A fell (Hart, 2021; Moss, 2019).", "A fell (Moss, 2019; Hart, 2021).")
+        self.same("A는 줄었다(김하늘, 2020). B는 늘었다(김하늘, 2020).", "A fell (Kim, 2020). B rose (Kim, 2020).")
+        self.differs("A는 줄었다(김하늘, 2020). B는 늘었다(김하늘, 2020).", "A fell. B rose (Kim, 2020).", "(2020): 2 -> 1")
+
+    def test_powers_and_scripts(self):
+        self.same("The rate was 3 × 10⁻³ mm.", "The rate was 3 × 10^-3 mm.")
+        self.same("The load was 5 kg ha⁻¹.", "The load was 5 kg ha-1.")
+        self.same("The room was 10 m² and dust fell per m².", "The room was 10 m2 and dust fell per m2.")
+        self.same("δ¹⁵N rose.", "δ15N rose.")
+        self.differs("The rate was 10⁻³ mm.", "The rate was 10⁻⁵ mm.", "10^-3", "10^-5")
+        self.differs("The load was 5 kg ha⁻¹.", "The load was 5 kg ha⁻².", "ha-1", "ha-2")
+        self.differs("δ15N and δ18O rose.", "δ15N and δ18N rose.", "δ18O", "δ18N")
+
+    def test_claim_strength(self):
+        self.differs("Old seals may cause drift.", "Old seals cause drift.", "Hedges: 1 -> 0 (may 1 -> 0)")
+        self.differs("The lid did not affect drift.", "The lid affected drift.", "Negations: 1 -> 0")
+        self.differs("The readings suggest a link.", "The readings demonstrate a link.", "Hedges: 1 -> 0", "Strong claim words: 0 -> 1")
+        self.same("Old seals may leak.", "Old seals might leak.")
 
     def test_korean_source(self):
         self.same("2022년 3월부터 진열장 186개를 10분 간격으로 4년 동안 조사하였다(김하늘 등, 2020). 허용 범위는 5%p이고 유물은 3만 점이다.",
