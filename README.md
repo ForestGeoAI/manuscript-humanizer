@@ -31,7 +31,9 @@ skills/manuscript-humanizer/
 │   ├── before-after.md          paired examples of conventional edits
 │   ├── ai-phrasing.md           staged and stock phrasing, and when to keep it
 │   └── misreadings.md           constructions that are easily misread, with safe rewrites
-├── scripts/check_style.py       style checker for .md, .txt, and .docx
+├── scripts/
+│   ├── check_style.py           style checker for .md, .txt, and .docx
+│   └── compare_facts.py         compares numbers, units, and citations before and after an edit
 └── evals/                       three test cases
 ```
 
@@ -44,15 +46,23 @@ Then ask for what you need, for example:
 - "Humanize this discussion section for submission."
 - "이 국문 문단을 영문 논문의 방법 문단으로 자연스럽게 옮겨줘."
 
-## Use the checker on its own
+## Use the scripts on their own
 
-The checker needs Python 3 and no other packages. It reads a file and never changes it.
+Both scripts need Python 3 and no other packages. They read files and never change them.
 
 ```
 python skills/manuscript-humanizer/scripts/check_style.py manuscript.docx
 ```
 
 Look at each flagged sentence before you change it, because many flagged sentences are fine as they are. The checker does not detect missing articles, ambiguous terms, or changes in meaning, and it is not an AI detector.
+
+To check that an edit or a translation kept the facts, compare the two versions:
+
+```
+python skills/manuscript-humanizer/scripts/compare_facts.py source.docx revised.docx
+```
+
+It lists numbers, units, labels such as C04, and citations that are missing, new, or changed, and it warns when values appear in a different order. The source may be Korean, although number words such as 두 or 세 are not read. A listed difference is not always an error, and an empty list does not prove that the meaning is unchanged.
 
 ## Limits
 
@@ -66,4 +76,5 @@ Look at each flagged sentence before you change it, because many flagged sentenc
 - **규칙.** 전문 교정자가 고친 원고 한 편을 초안과 문장별로 대조하여 정리했고, AI 글에 흔한 상투 표현을 다루는 규칙을 더했습니다.
 - **예문.** 모두 새로 지은 가상의 연구이며, 수치와 인용도 실제가 아닙니다.
 - **설치.** `skills/manuscript-humanizer` 폴더를 `~/.claude/skills/`에 복사하면 됩니다.
+- **수치 대조.** `scripts/compare_facts.py`에 원문과 수정문을 차례로 주면 빠지거나 바뀐 수치, 단위, 인용을 알려 줍니다. 국문 원문도 비교할 수 있습니다.
 - **한계.** 투고할 학술지의 지침이 이 규칙보다 우선합니다. AI 사용을 숨기는 용도가 아니며, AI 탐지기의 결과를 보장하지 않습니다. 원고 작성에 AI를 썼다면 학술지 규정에 따라 밝혀야 합니다.
