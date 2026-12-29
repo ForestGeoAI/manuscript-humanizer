@@ -93,7 +93,8 @@ class CheckStyle(Files):
                         ("R21", "We performed a comparison of the two wings."),
                         ("R14", "The gasket serves as a barrier to dust.")):
             self.assertIn(rule + " ", self.flags(s), s)
-        for s in ("The oldest gaskets notably failed first.", "The analysis shows that the visits were made in June.",
+        for s in ("The oldest gaskets notably failed first.", "Surprisingly, the oldest gaskets failed last.",
+                  "The staff were able to replace two seals.", "The analysis shows that the visits were made in June.",
                   "The staff conducted the visits in June."):
             for rule in ("R19", "R20", "R21"):
                 self.assertNotIn(rule, self.flags(s), s)
@@ -192,6 +193,20 @@ class CompareFacts(Files):
         self.differs("The lid did not affect drift.", "The lid affected drift.", "Negations: 1 -> 0")
         self.differs("The readings suggest a link.", "The readings demonstrate a link.", "Hedges: 1 -> 0", "Strong claim words: 0 -> 1")
         self.same("Old seals may leak.", "Old seals might leak.")
+        self.differs("The readings indicate that seals leak.", "The readings show that seals leak.", "Hedges: 1 -> 0")
+
+    def test_association_cause_and_degree(self):
+        for source, revised, expected in (
+                ("Drift was associated with seal age.", "Drift resulted from seal age.", "Words of association: 1 -> 0"),
+                ("Seal age was related to drift.", "Seal age led to drift.", "Words of cause: 0 -> 1"),
+                ("Drift can be attributed in part to seal age.", "Drift can be attributed to seal age.", "Words of degree: 1 -> 0"),
+                ("There is some evidence that old seals leak.", "There is evidence that old seals leak.", "some 1 -> 0"),
+                ("Most cases in our sample drifted.", "The cases in our sample drifted.", "most 1 -> 0"),
+                ("Seals generally fail in winter.", "Seals fail in winter.", "generally 1 -> 0"),
+                ("The drift contributed to fading.", "The drift was responsible for fading.", "Words of cause: 0 -> 1")):
+            self.differs(source, revised, expected)
+        self.same("The room dried because of the heating.", "The room dried due to the heating.")
+        self.same("It closed due to the fact that the heating failed.", "It closed because the heating failed.")
 
     def test_korean_source(self):
         self.same("2022년 3월부터 진열장 186개를 10분 간격으로 4년 동안 조사하였다(김하늘 등, 2020). 허용 범위는 5%p이고 유물은 3만 점이다.",

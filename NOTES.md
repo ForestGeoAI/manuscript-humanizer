@@ -26,6 +26,8 @@ git clone https://github.com/ForestGeoAI/manuscript-humanizer.git
 - 점검 스크립트의 오류를 고치고(번호 붙은 참고문헌 제목, Word의 옮긴 문장과 콘텐츠 컨트롤, 놓치던 분사구문, 글자 그대로의 landscape) 원문과 수정문을 대조하는 `compare_facts.py`를 더하였다. 테스트는 저장소 맨 위에서 `python -m unittest discover tests`로 실행한다.
 - METASCI(https://github.com/kkhgeo/METASCI)를 읽고 아이디어만 참고해 세 가지를 새로 썼다. 그림·표 번호, 인용의 횟수와 순서, 지수의 대조(`compare_facts.py`), 의미 대조 단계(`SKILL.md` 6단계), 상투 표현 추가(R19~R21)이다. 문구와 코드는 옮기지 않았다.
 - METASCI에서 넣지 않기로 한 것: 문장 길이를 일부러 들쭉날쭉하게 만들기, clearly나 surprisingly 같은 말 넣기, 표현 은행으로 바꾸기, 변경률로 수정본을 버리기.
+- 영문 대조에 정도(some, in part), 상관(associated with), 인과(resulted from) 표현의 개수 비교를 더하였다. 점검 스크립트에서는 뜻을 바꿀 수 있는 "able to → could" 제안과 Surprisingly 지적을 뺐다.
+- 맨체스터대 Academic Phrasebank의 문구는 재배포 허락을 확인하지 못했으므로 이 저장소에 넣지 않는다.
 
 ## 할 일
 

@@ -27,11 +27,11 @@ The example sentences in this skill are invented. They come from a fictitious st
 4. **Read for sound, then for ambiguity.** First read each paragraph as a colleague would, and rewrite whatever sounds staged, choppy, or generic (rules 6 and 10). Then reread it as an editor from a neighboring field would, and ask whether any phrase can be parsed two ways. `references/misreadings.md` lists the constructions that are easily misread and a safe rewrite for each. Read it the first time you use this skill in a session.
 5. **Confirm nothing factual moved.** When revising or translating, every number, unit, citation, and claim in the source must be in the result, and nothing may be added. The one exception is a sentence that rule 6 removes because it states no fact; list each such cut for the author. Compare the two versions with `python scripts/compare_facts.py <source> <revised>`, which lists numbers, units, citations, and figure or table callouts that disappeared, appeared, moved, or changed; the source may be Korean. Check each listed item against the source, and correct the revision unless the difference is intended.
 6. **Confirm the meaning did not move.** An empty list from step 5 does not show that the meaning is intact, because "may cause" and "causes" contain the same numbers. Read the two texts side by side, one sentence at a time, and check five things.
-   - **Certainty.** "May", "suggests", and "is likely to" are as strong as before, and no "demonstrates" or "clearly" has appeared.
+   - **Certainty.** "May", "suggests", and "is likely to" are as strong as before, and no "demonstrates" or "clearly" has appeared. "Indicates" has not become "shows".
    - **Negation.** Every "not", "no", and "none" still denies the same thing.
-   - **Conditions and scope.** "In winter", "for open cases", "only", and "in our sample" are still attached to the statement that they limit.
+   - **Conditions and scope.** "In winter", "for open cases", "only", "most", "some", "in part", and "in our sample" are still attached to the statement that they limit.
    - **Attachment.** Each value belongs to the same group, and each citation or callout supports the same statement.
-   - **Relations.** Cause, contrast, and sequence are the ones that the source states.
+   - **Relations.** Cause, contrast, and sequence are the ones that the source states. "Was associated with" has not become "resulted from" or "led to", and "contributed to" has not become "caused".
 
    Restore whatever moved. Then tell the user what you changed, what you left alone, and which questions remain (see rule 10).
 

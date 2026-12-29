@@ -55,11 +55,10 @@ STOCK = [
     (r"\b(?:further|more|future) (?:research|studies|work) (?:is|are) (?:needed|required|warranted)\.", "name the study that is needed"),
     (r"\b(?:has|have) (?:important|significant|profound|far-reaching) implications\b", "name the implication"),
 ]
-OPENERS = "Notably|Importantly|Interestingly|Remarkably|Strikingly|Surprisingly|Crucially|Significantly|Overall|Ultimately"
+OPENERS = "Notably|Importantly|Interestingly|Remarkably|Strikingly|Crucially|Significantly|Overall|Ultimately"
 WORDY = [
     (r"\b(?:due to|owing to|because of) the fact that\b", "because"),
     (r"\b(?:despite|in spite of) the fact that\b", "although"),
-    (r"\b(?:is|are|was|were) able to\b", "can / could"),
     (r"\b(?:has|have|had) an? (?:effect|impact|influence) on\b", "affect(s) / affected"),
 ]
 ACTIONS = ("analysis|assessment|calculation|classification|comparison|estimation|evaluation|examination|inspection|"

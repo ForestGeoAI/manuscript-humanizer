@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Compare the numbers, units, citations, and figure and table callouts of a source text with those of its revision
-or translation. For two English texts, also compare how often hedges, negations, and strong claim words occur.
+or translation. For two English texts, also compare how often hedges, negations, words of
+degree, association, and cause, and strong claim words occur.
 
 It never edits a file. It lists differences for a person to check, and a listed difference is not always an error:
 an edit may repeat a value, write "3" as "three", or move a clause on purpose.
@@ -106,10 +107,16 @@ SHARED_UNIT = re.compile(r"\s?(?:,|,? ?(?:and|or|to)|[-\u2013~]|[와과,])\s?")
 # words that set how sure a statement is, and whether it is denied
 CLAIM_WORDS = collections.OrderedDict([
     ("Hedges", re.compile(r"\b(?:may|might|could|possibl[ey]|probabl[ey]|perhaps|likely|suggest(?:s|ed|ing)?|appear(?:s|ed)?|"
-                          r"seem(?:s|ed)?|tend(?:s|ed)? to)\b")),
+                          r"seem(?:s|ed)?|tend(?:s|ed)? to|indicat(?:e|es|ed|ing))\b")),
     ("Negations", re.compile(r"\b(?:not|no(?!\.\s?\d)|none|never|neither|nor|cannot|without)\b|n['’]t\b", re.I)),
+    ("Words of degree", re.compile(r"\b(?:some|many|most|mostly|mainly|largely|generally|usually|typically|often|sometimes|"
+                                   r"partly|partially|in part|almost|nearly|contribut(?:e|es|ed|ing) to)\b", re.I)),
+    ("Words of association", re.compile(r"\b(?:associat(?:ed|ion)|correlat(?:e|es|ed|ion)|relat(?:ed to|ionship)|linked (?:to|with))\b", re.I)),
+    ("Words of cause", re.compile(r"\b(?:caus(?:e|es|ed|ing)|(?:result|stem)(?:s|ed|ing)? from|result(?:s|ed|ing)? in|le(?:ads?|d|ading) to|"
+                                  r"(?:due|owing) to(?! the fact)|because of(?! the fact)|as a result of|attribut(?:ed|able) to|"
+                                  r"driven by|responsible for)\b", re.I)),
     ("Strong claim words", re.compile(r"\b(?:demonstrat(?:e|es|ed|ing)|prov(?:e|es|ed|en|ing)|confirm(?:s|ed|ing)?|"
-                                      r"establish(?:es|ed)?|clearly|undoubtedly|certainly|always|causes?|caused)\b", re.I)),
+                                      r"establish(?:es|ed)?|clearly|undoubtedly|certainly|always)\b", re.I)),
 ])
 
 Fact = collections.namedtuple("Fact", "value unit comp context pos")
@@ -353,7 +360,7 @@ def compare(source, revised):
         if count_b[value] and count_a[value] > count_b[value]:
             note("Value used fewer times than in the source", f"{value}: {count_a[value]} -> {count_b[value]}")
 
-    # hedges, negations, and strong claim words: a different count is a reason to reread, not an error
+    # words that carry certainty, denial, degree, association, or cause: a different count is a reason to reread, not an error
     if not any(re.search(r"[가-힣]", p) for p in source + revised):
         for name, pattern in CLAIM_WORDS.items():
             n_a, n_b = (collections.Counter(m.group(0).lower() for p in paras for m in pattern.finditer(p))
