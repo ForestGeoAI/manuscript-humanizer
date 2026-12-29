@@ -18,7 +18,8 @@ import re
 import sys
 import zipfile
 
-STOP_HEADINGS = ("references", "reference list", "bibliography")
+STOP_HEADINGS = ("references", "reference list", "references cited", "literature cited", "works cited", "bibliography",
+                 "참고문헌", "참고 문헌", "인용문헌", "인용 문헌")
 ABBREV = r"(?:et al|Fig|Figs|Eq|Eqs|e\.g|i\.e|vs|cf|ca|approx|Art|Arts|No|Nos|Dr|Prof|Inc|Ltd|Co|St|Sect|Vol|pp|p)"
 
 INFORMAL = [
@@ -47,7 +48,7 @@ STOCK = [
     (r"\bunderscor(?:e|es|ed|ing)\b|\bhighlight(?:s|ed|ing)? the (?:importance|need|value|potential|significance|role)\b", "state the point directly"),
     (r"\bshed(?:s|ding)? (?:\w+ )?light on\b|\bpav(?:e|es|ed|ing) the way\b|\btestament to\b", "state the finding"),
     (r"\b(?:delv(?:e|es|ed|ing)|leverag(?:es|ed|ing)|showcas(?:e|es|ed|ing)|bolster(?:s|ed|ing)?)\b", "use a plain verb"),
-    (r"\b(?:evolving|changing|current|broader|policy|regulatory|research) landscape\b", "name the field or the change"),
+    (r"\b(?:evolving|policy|regulatory|research) landscape\b", "name the field or the change"),
     (r"\bgrowing body of\b|\b(?:studies|research) (?:has|have) shown\b(?![^.]*\(\w[^)]*\d{4})", "cite the studies"),
     (r"\bit is (?:important|worth|crucial|essential|interesting) (?:to note|noting|to emphasi[sz]e|to mention)\b|\bin today's\b", "delete the framing"),
     (r"\b(?:further|more|future) (?:research|studies|work) (?:is|are) (?:needed|required|warranted)\.", "name the study that is needed"),
@@ -58,34 +59,66 @@ STUDY_VERBS = ("use|define|combine|ask|design|compare|test|apply|estimate|recons
 SPELLED_10_PLUS = ("ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|"
                    "forty|fifty|sixty|seventy|eighty|ninety")
 FRONTED = ("Read|Used|Seen|Taken|Given|Compared|Applied|Viewed|Measured|Considered|Lacking|Using|Having|Being|Looking")
+# any other participle followed by a preposition or adverb: "Placed by the door, the logger…"
+FRONTED_ANY = (r"(?:[A-Z][a-z]*[a-df-z]ed|Built|Drawn|Driven|Found|Grown|Held|Hidden|Kept|Known|Left|Made|Shown|Written)"
+               r" (?:alone|together|overnight|daily|as|at|against|along|among|around|behind|below|above|beside|between|by|"
+               r"for|from|in|inside|into|near|on|outside|over|through|to|under|with|within|without)\b")
 PREFIXES = ("sub|pre|non|re|multi|co|inter|intra|semi|anti|post|over|under")
 
 
-def read_text(path):
-    """Return a list of paragraphs (prose only)."""
+W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+# text that is not part of the current document: tracked deletions, the old place of a tracked move, and the
+# duplicate copy of a text box that Word stores for older versions
+SKIP_TAGS = (W + "del", W + "moveFrom", "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback")
+
+
+def docx_text(node):
+    """Return the current text below a node, with tracked changes accepted."""
+    if node.tag in SKIP_TAGS:
+        return ""
+    if node.tag == W + "t":
+        return node.text or ""
+    if node.tag in (W + "tab", W + "br"):
+        return " "
+    return "".join(docx_text(child) for child in node)
+
+
+def docx_paragraphs(node, tables=False):
+    """Yield the paragraphs below a node, including those inside content controls."""
+    for el in node:
+        if el.tag == W + "p":
+            yield docx_text(el).strip()
+        elif el.tag == W + "tbl":
+            if tables:                  # tables are not prose, but their numbers matter in a comparison
+                for cell in el.iter(W + "tc"):
+                    yield from docx_paragraphs(cell)
+        elif el.tag in SKIP_TAGS:
+            continue
+        elif el.tag == W + "sdt":
+            gallery = el.find(f"{W}sdtPr/{W}docPartObj/{W}docPartGallery")
+            if gallery is not None and gallery.get(W + "val") == "Table of Contents":
+                continue
+            content = el.find(W + "sdtContent")
+            if content is not None:
+                yield from docx_paragraphs(content, tables)
+        elif el.tag in (W + "ins", W + "moveTo", W + "customXml"):
+            yield from docx_paragraphs(el, tables)
+
+
+def read_text(path, tables=False):
+    """Return a list of paragraphs (prose only, unless tables is true)."""
     if path.lower().endswith(".docx"):
         from xml.etree import ElementTree as ET
-        w = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-        root = ET.fromstring(zipfile.ZipFile(path).read("word/document.xml"))
-        body = root.find(w + "body")
-        paras = []
-        for el in body:
-            if el.tag != w + "p":       # tables are not prose
-                continue
-            parts = []
-            for node in el.iter():
-                if node.tag == w + "t":
-                    parts.append(node.text or "")
-                elif node.tag in (w + "tab", w + "br"):
-                    parts.append(" ")
-            # deleted text sits in w:delText, so tracked deletions are already left out
-            paras.append("".join(parts).strip())
-        return [p for p in paras if p]
-    raw = io.open(path, encoding="utf-8").read()
+        with zipfile.ZipFile(path) as z:
+            root = ET.fromstring(z.read("word/document.xml"))
+        return [p for p in docx_paragraphs(root.find(W + "body"), tables) if p]
+    with io.open(path, encoding="utf-8-sig") as f:
+        raw = f.read()
+    raw = re.sub(r"(?m)^(#{1,6}\s.*)$", r"\n\1\n", raw)       # a heading is a block of its own
     paras = []
     for block in re.split(r"\n\s*\n", raw):
         b = block.strip()
-        if not b or b.startswith(("|", "![", "```", "<", "---", "$$")):
+        if not b or b.startswith(("![", "```", "<", "---", "$$")) or (b.startswith("|") and not tables):
             continue
         b = re.sub(r"^#{1,6}\s+", "", b)
         b = re.sub(r"\*\*|__|(?<!\*)\*(?!\*)|`", "", b)
@@ -94,10 +127,16 @@ def read_text(path):
     return paras
 
 
+def is_reference_heading(par):
+    """True for 'References', '7. References', 'VII. REFERENCES', '7 References:' and similar headings."""
+    head = re.sub(r"^(?:\d+(?:\.\d+)*|[IVX]+)[.)]?\s+", "", par.strip())
+    return head.lower().rstrip(".: ") in STOP_HEADINGS
+
+
 def body_only(paras):
     out = []
     for p in paras:
-        if p.strip().lower().rstrip(".") in STOP_HEADINGS:
+        if is_reference_heading(p):
             break
         out.append(p)
     return out
@@ -150,7 +189,8 @@ def main():
             bare = strip_parens(s)
             if re.match(r"^(And|But|Yet|So|Or|Nor)\b[ ,]", s):
                 flag("R1 sentence starts with a conjunction (use However, / Therefore, / Thus, or join the clauses)", i, s)
-            if re.match(rf"^({FRONTED})\b (?!that\b)", s) and "," in s[:90]:
+            if "," in s[:90] and (re.match(rf"^({FRONTED})\b (?!that\b)", s)
+                                  or re.match(rf"^(?!Based on\b){FRONTED_ANY}", s)):
                 flag("R2 fronted participle (check its subject; prefer 'When…' / 'Because…' with a full clause)", i, s)
             colon = re.search(r"(?<![\d]):(?!\d)\s", bare)
             if colon and not re.search(r":\s*\(?(?:1|i|a)\)", bare):
@@ -249,6 +289,7 @@ def main():
         print("   " + ", ".join(pref))
     print(f"\nTotal flags: {total} in {n_sent} sentences ({(total / n_sent if n_sent else 0):.2f} per sentence)")
     print("Not checked by this script: missing articles, ambiguous terms, forced triads, tense by section, meaning. See SKILL.md.")
+    print("To check that no number or citation moved, run compare_facts.py <source> <revised>.")
 
 
 if __name__ == "__main__":

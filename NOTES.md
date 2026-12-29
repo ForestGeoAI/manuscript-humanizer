@@ -23,6 +23,7 @@ git clone https://github.com/ForestGeoAI/manuscript-humanizer.git
 - skill 형식 검사를 통과했고 점검 스크립트가 작동한다.
 - 시험 과제 3개 가운데 2개(`humanizes-staged-paragraph`, `revises-compressed-paragraphs`)를 한 번씩 실행하였다. 두 결과 모두 수치와 인용이 그대로였고 상투 표현과 긴 줄표가 없어졌다. 첫 과제는 26% 짧아졌고 둘째 과제는 18% 길어졌다.
 - 이 실행에서 드러난 지침끼리의 모순(길이 기준, 빈 문장을 지워도 되는지)은 `SKILL.md`에서 고쳤다. 고친 뒤 다시 실행하지는 않았다.
+- 점검 스크립트의 오류를 고치고(번호 붙은 참고문헌 제목, Word의 옮긴 문장과 콘텐츠 컨트롤, 놓치던 분사구문, 글자 그대로의 landscape) 원문과 수정문을 대조하는 `compare_facts.py`를 더하였다. 테스트는 저장소 맨 위에서 `python -m unittest discover tests`로 실행한다.
 
 ## 할 일
 
