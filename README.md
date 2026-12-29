@@ -18,6 +18,7 @@ It helps Claude draft, translate (Korean to English), and revise academic Englis
 
 - **A professional edit.** Most rules come from one manuscript that a professional editor revised, compared with its draft sentence by sentence.
 - **Misreadings.** In more than fifty places, the edit changed the meaning or broke the grammar, almost always where the draft was compressed. The skill lists these constructions with safe rewrites, because a natural sentence should also have only one possible reading.
+- **Checks on meaning.** The checks on claim strength, callouts, and repeated citations were prompted by reading [METASCI](https://github.com/kkhgeo/METASCI), a collection of research-writing skills. The wording and the code here are our own.
 - **Stock AI phrasing.** This part comes from general knowledge of AI-written text. For a much longer list, see Wikipedia's [Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing).
 
 All example sentences, studies, numbers, and citations are invented.

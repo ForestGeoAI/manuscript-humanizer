@@ -25,7 +25,15 @@ The example sentences in this skill are invented. They come from a fictitious st
 2. **Draft or revise section by section** using the rules in this file. When translating from Korean, read "Translating from Korean" below before starting.
 3. **Run the mechanical check** on the text: `python scripts/check_style.py <file.md|.txt|.docx>`. It finds surface patterns, including common stock phrases. Look at each flagged sentence, and keep the construction when it is right.
 4. **Read for sound, then for ambiguity.** First read each paragraph as a colleague would, and rewrite whatever sounds staged, choppy, or generic (rules 6 and 10). Then reread it as an editor from a neighboring field would, and ask whether any phrase can be parsed two ways. `references/misreadings.md` lists the constructions that are easily misread and a safe rewrite for each. Read it the first time you use this skill in a session.
-5. **Confirm nothing factual moved.** When revising or translating, every number, unit, citation, and claim in the source must be in the result, and nothing may be added. The one exception is a sentence that rule 6 removes because it states no fact; list each such cut for the author. Compare the two versions with `python scripts/compare_facts.py <source> <revised>`, which lists numbers, units, and citations that disappeared, appeared, or changed; the source may be Korean. Check each listed item against the source, and correct the revision unless the difference is intended. An empty list does not show that the meaning is intact, so still read the two texts side by side. Then tell the user what you changed and what you left alone.
+5. **Confirm nothing factual moved.** When revising or translating, every number, unit, citation, and claim in the source must be in the result, and nothing may be added. The one exception is a sentence that rule 6 removes because it states no fact; list each such cut for the author. Compare the two versions with `python scripts/compare_facts.py <source> <revised>`, which lists numbers, units, citations, and figure or table callouts that disappeared, appeared, moved, or changed; the source may be Korean. Check each listed item against the source, and correct the revision unless the difference is intended.
+6. **Confirm the meaning did not move.** An empty list from step 5 does not show that the meaning is intact, because "may cause" and "causes" contain the same numbers. Read the two texts side by side, one sentence at a time, and check five things.
+   - **Certainty.** "May", "suggests", and "is likely to" are as strong as before, and no "demonstrates" or "clearly" has appeared. "Indicates" has not become "shows".
+   - **Negation.** Every "not", "no", and "none" still denies the same thing.
+   - **Conditions and scope.** "In winter", "for open cases", "only", "most", "some", "in part", and "in our sample" are still attached to the statement that they limit.
+   - **Attachment.** Each value belongs to the same group, and each citation or callout supports the same statement.
+   - **Relations.** Cause, contrast, and sequence are the ones that the source states. "Was associated with" has not become "resulted from" or "led to", and "contributed to" has not become "caused".
+
+   Restore whatever moved. Then tell the user what you changed, what you left alone, and which questions remain (see rule 10).
 
 `references/before-after.md` holds paired examples for each rule. Read it when a rule here is not enough to decide a case.
 
@@ -56,6 +64,7 @@ Compression is the root problem, so resist it even under a word limit. If the te
 - **Do not begin a sentence with And, But, Yet, So, or Or.** Use However, Therefore, Thus, Hence, Meanwhile, In addition, or In contrast, followed by a comma, or join the clauses.
 - **Replace ", so" with "; therefore," or start a new sentence with "Therefore,".**
 - **Place the connector first.** Write "Therefore, we treated the two wings separately", not "We therefore treated…".
+- **Do not create a relation that the source does not state.** "Therefore" claims that one thing follows from another. If the source only places two facts side by side, leave them side by side, and ask the author when the link seems to be missing.
 - **Use a connector only where the relation between two sentences would otherwise be unclear.** A paragraph in which every sentence opens with However, Therefore, or Thus reads as mechanical.
 - **Use "because" for cause and "since" for time.** Use "whereas" or "while" for contrast, and "although" for concession.
 
@@ -109,6 +118,9 @@ A sentence should add a fact, a reason, or a limit. The patterns below signal im
 - **Empty framing.** Remove "It is important to note that", "In today's world", and "This section discusses".
 - **Vague authority.** "Studies have shown" needs a citation. Never invent one. Ask the author, or list the sentence as unsupported.
 - **Generic closers.** "Further research is needed" and "These findings have important implications" say nothing until they name the research or the implication. If the source does not name it, cut the sentence and tell the author what you cut. If the cut leaves a caveat stranded at the end of the paragraph, move the caveat next to the result that it qualifies.
+- **Evaluative openers.** Delete Notably, Importantly, Interestingly, and Ultimately at the head of a sentence. If the source says why the point matters, state that reason. Overall is fine before a total or a summary value.
+- **Dressed-up "is" and "has".** Write "is" for "serves as" or "stands as" and "has" for "boasts", unless the object really performs that function ("one case served as a control").
+- **Padding.** Write "because" for "due to the fact that" and "affected" for "had an effect on". Use the verb when a noun hides the action: "we compared the readings", not "a comparison of the readings was conducted".
 - **Dashes.** Use commas, parentheses, or a new sentence in place of most em dashes. En dashes in number ranges stay.
 
 Academic prose has habits that resemble these patterns and are correct. Keep hedges that match the strength of the evidence ("may", "suggests"), the passive voice in methods, statements of limits, and technical terms such as "robust standard errors" and "statistically significant".
@@ -147,13 +159,15 @@ A careful professional edit made the text only about 1.5% longer. That is the sc
 - **Sentence length.** Most sentences should run 15 to 30 words. Split a sentence when it carries two findings or needs a second semicolon, not merely because it is long. Let the length vary with the content, because a run of sentences of one length sounds mechanical.
 - **Repetition.** Give a defined term in full at its first mention in a paragraph. After that, a shorter form ("these cases", "this limit") is clearer than the full phrase in every sentence, provided only one referent is possible.
 - **Voice.** Keep the author's own choices of emphasis, order, and terminology when they are clear. Rewrite a sentence because a reader would stumble on it, and leave the others alone.
+- **Unclear sources.** When a source sentence can be read in two ways and the context does not settle which one is meant, do not choose silently. Keep the wording close to the source, and list both readings as a question for the author.
 - **Additions.** Do not add content that the source does not contain. If a journal would expect something that is missing, such as a scientific name, a country, or a citation, list it for the author and leave the text as it is.
 
 ## Translating from Korean
 
 Korean sentences leave out subjects, articles, and number, and they chain clauses with connective endings. Decide each of these explicitly instead of carrying the omission into English.
 
-- Supply the subject of every clause ("we", "the logger", "the table").
+- Supply the subject of every clause ("we", "the logger", "the table"). If the Korean allows two subjects, ask the author.
+- Keep the certainty of the ending: "‑ㄹ 수 있다" is "may" or "can", "‑로 보인다" is "appears to", and "‑로 판단된다" is a judgment ("we consider"), not a proven result.
 - Decide singular or plural and definite or indefinite for every noun.
 - Split a long Korean sentence at a connective ending (‑고, ‑며, ‑으나, ‑므로) when the clauses report different things. Keep consecutive steps of one procedure in one sentence.
 - Translate the meaning of four-character and nominal compounds into a clause; do not mirror them as hyphenated noun stacks.
